@@ -120,7 +120,7 @@ curl http://127.0.0.1:<DSH端口>/pet-bridge/health
 | `scope` | `workspace` | `workspace`（按工作目录子串）或 `session`（指定会话 ID） |
 | `workspaceMatch` | `dsh-qqbot` | `scope=workspace` 时的目录匹配子串 |
 | `sessionIds` | `[]` | `scope=session` 时的会话 ID 列表（前 8 位即可） |
-| `petUrl` | `http://127.0.0.1:18740/dsh-pet-7340` | 桌宠 HTTP 地址（配合 `dsh-pet-extended` 默认端口 `18755` 时改为 `18755`） |
+| `petUrl` | `http://127.0.0.1:18755/dsh-pet-7340` | 桌宠 HTTP 地址（与 `dsh-pet-extended` 默认端口 `18755` 一致；原版独立桌宠为 `18740`） |
 | `petTokenFile` | `""` | 桌宠令牌 JSON 路径（配对自动注册时由插件写入 `<binding同目录>/pet-token.json`） |
 | `pairingRequired` | `true` | 校验 `/pet-bridge/chat` 与 `/poke` 的配对凭证（跨网必须保持 `true`） |
 | `dispatch` | `true` | 是否向桌宠推送气泡与动作 |
