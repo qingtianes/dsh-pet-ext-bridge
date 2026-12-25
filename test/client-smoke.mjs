@@ -162,14 +162,14 @@ const FAKE_SESSIONS = [
   {
     id: '63279cec',
     fullId: '63279cec-876d-4f09-9915-49bfc3ef9ece',
-    workspaceKey: '--C-Users-38947-.dsh-qqbot-workspace--',
+    workspaceKey: '--C-Users-example-.dsh-qqbot-workspace--',
     lastActive: new Date(Date.now() - 3 * 60000).toISOString(),
     titleHint: '',
   },
   {
     id: '07281970',
     fullId: '07281970-2d1d-4ebc-afde-93af89b1e890',
-    workspaceKey: '--C-Users-38947-.dsh-qqbot-workspace--',
+    workspaceKey: '--C-Users-example-.dsh-qqbot-workspace--',
     lastActive: new Date(Date.now() - 5 * 3600000).toISOString(),
     titleHint: 'QQ 通道老会话',
   },
@@ -194,7 +194,7 @@ function fakeFetch(url, options) {
     })
   }
   if (url.indexOf('/pet-bridge/sessions') === 0) {
-    return json({ ok: true, sessions: FAKE_SESSIONS, total: 285, limit: 200, root: 'E:\\dsh-home\\sessions' })
+    return json({ ok: true, sessions: FAKE_SESSIONS, total: 285, limit: 200, root: '/home/example/.dsh/sessions' })
   }
   if (url === '/pet-bridge/config' && method === 'POST') {
     const sent = JSON.parse(options.body)
@@ -345,7 +345,7 @@ check('会话行渲染了 2 条', rows.length === 2, rows.length)
 check('无标题会话显示 (无标题)', textOf(tree).includes('(无标题)'))
 check('有标题会话显示 titleHint', textOf(tree).includes('QQ 通道老会话'))
 check('显示相对时间', textOf(tree).includes('分钟前') && textOf(tree).includes('小时前'))
-check('显示工作目录分组', textOf(tree).includes('--C-Users-38947-.dsh-qqbot-workspace--'))
+check('显示工作目录分组', textOf(tree).includes('--C-Users-example-.dsh-qqbot-workspace--'))
 check('显示宿主扫描总数 285', textOf(tree).includes('285'))
 
 // 勾选第一个会话 → 应自动切到 session 模式

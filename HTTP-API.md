@@ -40,7 +40,7 @@
     {
       "id": "63279cec",
       "fullId": "63279cec-876d-4f09-9915-49bfc3ef9ece",
-      "workspaceKey": "--C-Users-38947-.dsh-qqbot-workspace--",
+      "workspaceKey": "--C-Users-example-.dsh-qqbot-workspace--",
       "lastActive": "2026-11-06T21:29:19.180Z",
       "titleHint": ""
     }
@@ -108,7 +108,7 @@
 | 变量 | 作用 |
 | --- | --- |
 | `PET_BRIDGE_BINDING_PATH` | 覆盖 binding.json 路径 |
-| `PET_BRIDGE_SESSIONS_ROOT` | 覆盖 sessions 根（默认 `$DSH_HOME/sessions`，再退 `E:\dsh-home\sessions`） |
+| `PET_BRIDGE_SESSIONS_ROOT` | 覆盖 sessions 根（默认 `$DSH_HOME/sessions`，再退 `~/.dsh/sessions`） |
 | `PET_BRIDGE_PROJCACHE` | 覆盖标题旁路缓存路径 |
 | `PET_BRIDGE_ALLOW_CROSS_ORIGIN` | `1` = 关掉 Origin 校验 |
 

@@ -128,7 +128,7 @@ const forbidden = await call('/pet-bridge/config', { headers: { origin: 'https:/
 print(`[http] GET /pet-bridge/config (跨站 Origin) → ${forbidden.status} ${JSON.stringify(forbidden.body)}`)
 
 // ---- 5) 注入判定：binding.json 优先，读不到回退 Config ------------------------
-const agentQQ = { sessionId: '63279cec-876d-4f09-9915-49bfc3ef9ece', session: { header: { cwd: 'C:\\Users\\38947\\.dsh-qqbot-workspace' } } }
+const agentQQ = { sessionId: '63279cec-876d-4f09-9915-49bfc3ef9ece', session: { header: { cwd: 'C:\\Users\\example\\.dsh-qqbot-workspace' } } }
 const agentOther = { sessionId: '485c2a98-d877-4cec-a88b-b250d9a30dba', session: { header: { cwd: 'E:\\DHS' } } }
 const cfgOnly = { scope: 'workspace', workspaceMatch: 'dsh-qqbot', sessionIds: [] }
 
