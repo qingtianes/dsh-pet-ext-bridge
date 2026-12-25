@@ -173,6 +173,20 @@ ok(fifth.messages.length === 1, `无 surface/snapshotEvents → 回落注入 1 �
 ok(mod.hasActiveBridgeRule(makeAgent([ruleMsg(1, ruleText)], [1]), ruleText) === true, 'hasActiveBridgeRule 命中返回 true')
 ok(mod.hasActiveBridgeRule(makeAgent([ruleMsg(1, ruleText)], [1]), '其他正文') === false, 'hasActiveBridgeRule 不一致返回 false')
 
+console.log('\n=== 4.5. 非绑定会话调用 7 个工具全部拒绝（含 pet_move） ===')
+const unboundCtx = { agent: { sessionId: 'other-unbound-session', session: { header: { cwd: '/tmp/other' } } } }
+for (const t of tools) {
+  let rejected = false
+  let errMsg = ''
+  try {
+    await t.execute({ direction: 'left', text: 'hi', action: '开心', x: 0.5, y: 0.5 }, unboundCtx)
+  } catch (e) {
+    rejected = true
+    errMsg = String((e && e.message) || e)
+  }
+  ok(rejected && errMsg.includes('绑定了桌宠的会话'), `非绑定会话调 ${t.name} 被拒绝`, errMsg)
+}
+
 console.log('\n=== 5. 清理（调 disposer 不应抛错）===')
 let cleanupErr = null
 try {

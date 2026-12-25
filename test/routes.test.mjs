@@ -12,11 +12,11 @@
  *
  * 跑法：node test/routes.test.mjs
  */
-import { createServer } from 'node:http'
+import { createServer, request as httpRequest } from 'node:http'
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join, resolve } from 'node:path'
-import { bridgeAuthPolicy, registerPetBridgeRoutes, ROUTE_PREFIX } from '../lib/routes.js'
+import { join } from 'node:path'
+import { bridgeAuthPolicy, isPrivateCaller, registerPetBridgeRoutes, ROUTE_PREFIX } from '../lib/routes.js'
 
 let pass = 0
 let fail = 0
@@ -128,7 +128,7 @@ try {
   ok(pj.status === 200 && pj.json.ok === true, 'JSON 返回 ok')
   const shortCode = pj.json.shortCode
   ok(/^\d{6}$/.test(String(shortCode)), `shortCode 为 6 位数字（实际 ${shortCode}）`)
-  ok(resolve(String(pj.json.secretPath || '')) === resolve(secretPath), `secretPath 指向 binding 同目录 secret.json（实际 ${pj.json.secretPath}）`)
+  ok(pj.json.secretPath === undefined, 'pair?json=1 不再泄露服务器绝对路径 secretPath')
   ok(Number(pj.json.expiresInMs) > 0, `expiresInMs > 0（实际 ${pj.json.expiresInMs}）`)
 
   console.log('\n=== 3. 未刷新时短码稳定；refresh=1 后换码 ===')
@@ -205,6 +205,56 @@ try {
     emptySessions.status === 200 && emptySessions.json?.ok === true && emptySessions.json?.total === 0 && Array.isArray(emptySessions.json?.sessions),
     `sessions/ 目录不存在时回空列表 200（实际 ${emptySessions.status}）`,
   )
+
+  console.log('\n=== 9.5. /pair 防 IP 伪造绕过与畸形 Host XSS ===')
+  // 直接测 isPrivateCaller：公网 socket 无论伪造什么转发头一律拒绝
+  ok(
+    isPrivateCaller({ socket: { remoteAddress: '203.0.113.10' }, headers: { 'x-forwarded-for': '127.0.0.1' } }) === false,
+    '公网 socket + 伪造 X-Forwarded-For: 127.0.0.1 → 拒绝',
+  )
+  ok(
+    isPrivateCaller({ socket: { remoteAddress: '203.0.113.10' }, headers: { 'x-real-ip': '127.0.0.1' } }) === false,
+    '公网 socket + 伪造 X-Real-IP: 127.0.0.1 → 拒绝',
+  )
+  ok(
+    isPrivateCaller({ socket: { remoteAddress: '::ffff:203.0.113.10' }, headers: { forwarded: 'for=127.0.0.1' } }) === false,
+    'IPv4-mapped 公网 socket + 伪造 Forwarded → 拒绝',
+  )
+  // 本机反代 socket（127.0.0.1）：转发链中只要有一跳公网或非法格式就 403
+  const xffSpoof = await get('/pair?json=1', { 'x-forwarded-for': '127.0.0.1, 203.0.113.5' })
+  ok(xffSpoof.status === 403, `本机反代 + X-Forwarded-For: 127.0.0.1, 203.0.113.5 → 403（实际 ${xffSpoof.status}）`)
+  const xffPubFirst = await get('/pair?json=1', { 'x-forwarded-for': '203.0.113.5, 192.168.50.10' })
+  ok(xffPubFirst.status === 403, `本机反代 + X-Forwarded-For: 203.0.113.5, 192.168.50.10 → 403（实际 ${xffPubFirst.status}）`)
+  const fwdSpoof = await get('/pair?json=1', { forwarded: 'for=127.0.0.1, for=203.0.113.5' })
+  ok(fwdSpoof.status === 403, `本机反代 + Forwarded 含公网跳 → 403（实际 ${fwdSpoof.status}）`)
+  const xffGarbage = await get('/pair?json=1', { 'x-forwarded-for': '127.0.0.1, not-an-ip' })
+  ok(xffGarbage.status === 403, `本机反代 + 畸形 X-Forwarded-For → 403（实际 ${xffGarbage.status}）`)
+  // 纯内网反代链放行
+  const xffLan = await get('/pair?json=1', { 'x-forwarded-for': '192.168.50.20, 10.0.0.2' })
+  ok(xffLan.status === 200 && xffLan.json?.ok === true, `纯内网反代链 → 200（实际 ${xffLan.status}）`)
+  // 畸形 Host 头不得在 /pair HTML 中注入脚本且端口回退 80
+  const xssHtml = await new Promise((resolveReq, rejectReq) => {
+    const u = new URL(base + '/pair')
+    const req = httpRequest(
+      {
+        hostname: u.hostname,
+        port: u.port,
+        path: u.pathname,
+        method: 'GET',
+        headers: { host: '127.0.0.1:3080"><script>alert(1)</script>' },
+      },
+      (res) => {
+        const chunks = []
+        res.on('data', (c) => chunks.push(c))
+        res.on('end', () => resolveReq({ status: res.statusCode, text: Buffer.concat(chunks).toString('utf8') }))
+      },
+    )
+    req.on('error', rejectReq)
+    req.end()
+  })
+  ok(xssHtml.status === 200, `畸形 Host 请求 /pair → 200（实际 ${xssHtml.status}）`)
+  ok(!xssHtml.text.includes('<script>'), '畸形 Host 未在配对页 HTML 中反射 <script>')
+  ok(xssHtml.text.includes('http://127.0.0.1:80/pet-bridge'), '畸形 Host 端口安全回退至 80')
 
   console.log('\n=== 10. 关掉配对则不校验 ===')
   await new Promise((r) => server.close(r))
