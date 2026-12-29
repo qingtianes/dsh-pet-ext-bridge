@@ -83,6 +83,9 @@ const deps = {
   hear: async () => ({ ok: true, text: '你好世界' }),
   onPetReady: () => 0,
   pairingRequired: true,
+  scope: 'workspace',
+  workspaceMatch: 'static-qqbot',
+  sessionIds: ['static-old-id'],
 }
 
 const { server, base } = await startBridge(deps, { simulateAuth: true })
@@ -204,6 +207,27 @@ try {
   ok(
     emptySessions.status === 200 && emptySessions.json?.ok === true && emptySessions.json?.total === 0 && Array.isArray(emptySessions.json?.sessions),
     `sessions/ 目录不存在时回空列表 200（实际 ${emptySessions.status}）`,
+  )
+
+  console.log('\n=== 9.2. /status 绑定优先级口径与实际注入一致（binding.json > 静态 Config） ===')
+  const stBefore = await get('/status', { 'x-fake-dsh-auth': 'ok' })
+  ok(
+    stBefore.status === 200 && stBefore.json?.binding?.exists === false && stBefore.json?.binding?.scope === 'workspace' && stBefore.json?.binding?.workspaceMatch === 'static-qqbot',
+    '无 binding.json 时 /status 回退静态 Config',
+    JSON.stringify(stBefore.json?.binding),
+  )
+  const savedCfg = await post('/config', { scope: 'session', workspaceMatch: 'custom-ws', sessionIds: ['a1b2c3d4'] }, { 'x-fake-dsh-auth': 'ok' })
+  ok(savedCfg.status === 200 && savedCfg.json?.ok === true, 'POST /config 写入 binding.json 成功')
+  const stAfter = await get('/status', { 'x-fake-dsh-auth': 'ok' })
+  ok(
+    stAfter.status === 200
+      && stAfter.json?.binding?.exists === true
+      && stAfter.json?.binding?.scope === 'session'
+      && stAfter.json?.binding?.workspaceMatch === 'custom-ws'
+      && Array.isArray(stAfter.json?.binding?.sessionIds)
+      && stAfter.json.binding.sessionIds[0] === 'a1b2c3d4',
+    '写入 binding.json 后 /status 优先展示生效的 binding.json 而非旧静态 Config',
+    JSON.stringify(stAfter.json?.binding),
   )
 
   console.log('\n=== 9.5. /pair 防 IP 伪造绕过与畸形 Host XSS ===')

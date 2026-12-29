@@ -8,7 +8,7 @@
  * 跑法：node test/dispatch.test.mjs
  */
 import assert from 'node:assert/strict'
-import { notePetReady, startDispatcher } from '../lib/dispatch.js'
+import { dispatchToPet, notePetReady, startDispatcher } from '../lib/dispatch.js'
 import { expectReply, pendingCount } from '../lib/pending-reply.js'
 
 const origFetch = globalThis.fetch
@@ -105,6 +105,35 @@ try {
     const broadcasts = calls.filter((c) => c.url.includes('/broadcast'))
     assert.equal(broadcasts.length, 1)
     assert.equal(broadcasts[0].body.text, '最终正式回复')
+  })
+
+  await run('5. 兜底 move:* 标记支持全画布 [0.02, 0.98] 与多屏纵横比等距换算', async () => {
+    const prevFetch = globalThis.fetch
+    const posCalls = []
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url)
+      if (u.includes('/pose')) {
+        return { ok: true, status: 200, json: async () => ({ x: 0.55, y: 0.5 }) }
+      }
+      if (u.includes('/cursor')) {
+        return { ok: true, status: 200, json: async () => ({ ok: true, virtual: { width: 6840, height: 1920 } }) }
+      }
+      if (u.includes('/position')) {
+        posCalls.push(JSON.parse(String(init.body)))
+        return { ok: true, status: 200, text: async () => '{"ok":true}' }
+      }
+      return { ok: true, status: 200, text: async () => '{"ok":true}', json: async () => ({ ok: true }) }
+    }
+    try {
+      const r1 = await dispatchToPet({ petUrl: 'http://127.0.0.1:18755/dsh-pet-7340', name: 'move:right', text: '' })
+      assert.equal(r1.ok, true)
+      assert.equal(posCalls[0].x, 0.58, '不再被旧上限 0.30 硬夹回左屏')
+      const r2 = await dispatchToPet({ petUrl: 'http://127.0.0.1:18755/dsh-pet-7340', name: 'move:up', text: '' })
+      assert.equal(r2.ok, true)
+      assert.equal(posCalls[1].y, Number((0.5 - (0.03 * 6840) / 1920).toFixed(4)), '按多屏纵横比换算 dy')
+    } finally {
+      globalThis.fetch = prevFetch
+    }
   })
 
   console.log(`\ndispatch.test.mjs: ${passed}/${passed} passed`)
