@@ -196,7 +196,7 @@ try {
   console.log('\n=== 8. /health 不需要密钥且不泄露服务器路径 ===')
   const health = await get('/health')
   ok(health.status === 200, `health 200（实际 ${health.status}）`)
-  ok(health.json?.name === 'dsh-pet-bridge', 'health name 正确')
+  ok(health.json?.name === 'dsh-pet-ext-bridge', 'health name 正确')
   ok(typeof health.json?.version === 'string' && health.json.version.length > 0, `health 返回桥插件版本号（${health.json?.version}）`)
   ok(health.json?.bindingPath === undefined, '/health 不再匿名泄露服务器磁盘路径 bindingPath')
 
@@ -361,7 +361,7 @@ try {
 
     const stVer = await (await fetch(base2 + '/status')).json()
     ok(
-      stVer.version === '0.1.8' && stVer.pet?.online === true && stVer.pet?.version === '0.4.14' && stVer.pet?.extendedVersion === '0.4.14-ext.6',
+      stVer.version === '0.2.0' && stVer.pet?.online === true && stVer.pet?.version === '0.4.14' && stVer.pet?.extendedVersion === '0.4.14-ext.6',
       '/status 同步返回桥版本号与所连桌宠的本体/加强版版本号',
       JSON.stringify(stVer),
     )

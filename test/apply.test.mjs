@@ -27,7 +27,7 @@ const dir = mkdtempSync(join(tmpdir(), 'apply-test-'))
 const mod = await import('../lib/index.js')
 
 console.log('\n=== 1. 模块导出 ===')
-ok(typeof mod.name === 'string' && mod.name === 'dsh-pet-bridge', `name=${mod.name}`)
+ok(typeof mod.name === 'string' && mod.name === 'dsh-pet-ext-bridge', `name=${mod.name}`)
 ok(mod.inject === undefined || Array.isArray(mod.inject), 'inject 可选（本插件用 ctx.inject 内部声明）')
 ok(typeof mod.apply === 'function', 'apply 是函数')
 

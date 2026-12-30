@@ -1,7 +1,7 @@
 {
-  "name": "dsh-pet-bridge",
-  "version": "0.1.8",
-  "description": "【仅适配官方独立版桌宠，不兼容 DSH 插件版（含网页端与桌面应用内插件模式）】需搭配 PC2005-cloud/dsh-pet v0.4.15 绿色包 + 加强补丁 qingtianes/dsh-pet-extended (https://github.com/qingtianes/dsh-pet-extended/releases/tag/v0.4.15-ext.2)。绑定 DSH/QQBot 会话共享记忆，注册 7 个桌宠工具并复用语音识别。 / [Standalone desktop pet ONLY — incompatible with DSH plugin edition (web overlay & desktop-app plugin)] Requires dsh-pet v0.4.15 portable + dsh-pet-extended v0.4.15-ext.2.",
+  "name": "dsh-pet-ext-bridge",
+  "version": "0.2.0",
+  "description": "【仅适配官方独立版桌宠，不兼容 DSH 插件版（含网页端与桌面应用内插件模式）】需搭配 PC2005-cloud/dsh-pet v0.4.15 绿色包 + 加强补丁 qingtianes/dsh-pet-extended (https://github.com/qingtianes/dsh-pet-extended/releases/tag/v0.4.15-ext.3)。绑定 DSH/QQBot 会话共享记忆，注册 7 个桌宠工具并复用语音识别。 / [Standalone desktop pet ONLY — incompatible with DSH plugin edition (web overlay & desktop-app plugin)] Requires dsh-pet v0.4.15 portable + dsh-pet-extended v0.4.15-ext.3.",
   "keywords": [
     "dsh",
     "dsh-plugin",
@@ -10,13 +10,13 @@
     "desktop-pet",
     "cordis"
   ],
-  "homepage": "https://github.com/qingtianes/dsh-pet-bridge#readme",
+  "homepage": "https://github.com/qingtianes/dsh-pet-ext-bridge#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/qingtianes/dsh-pet-bridge.git"
+    "url": "git+https://github.com/qingtianes/dsh-pet-ext-bridge.git"
   },
   "bugs": {
-    "url": "https://github.com/qingtianes/dsh-pet-bridge/issues"
+    "url": "https://github.com/qingtianes/dsh-pet-ext-bridge/issues"
   },
   "license": "MIT",
   "type": "module",
@@ -32,7 +32,8 @@
     "cordis.patch.yml",
     "README.md",
     "LICENSE",
-    "docs/images/architecture.png"
+    "docs/images/architecture.png",
+    "assets/icon-180.png"
   ],
   "engines": {
     "node": ">=22.0.0"

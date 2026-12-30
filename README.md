@@ -1,4 +1,4 @@
-# dsh-pet-bridge
+# dsh-pet-ext-bridge
 
 > [!CAUTION]
 > **仅适配官方 `dsh-pet` 独立版（绿色包 `dsh-pet.exe` / `.app` / `standalone`）+ `dsh-pet-extended` 加强补丁，不兼容 DSH 插件版（含网页端浏览器 overlay 与桌面应用内插件模式）！**
@@ -6,8 +6,8 @@
 
 > **直达下载（务必按匹配版本安装）**
 > - ① 官方独立版原版：**[PC2005-cloud/dsh-pet `v0.4.15` 绿色包](https://github.com/PC2005-cloud/dsh-pet/releases/tag/v0.4.15)**
-> - ② 配套加强补丁：**[qingtianes/dsh-pet-extended `v0.4.15-ext.2`](https://github.com/qingtianes/dsh-pet-extended/releases/tag/v0.4.15-ext.2)**（Windows 用户下 `dsh-pet-extended-patcher-0.4.15.exe`）
-> - ③ 本桥插件：**[qingtianes/dsh-pet-bridge](https://github.com/qingtianes/dsh-pet-bridge)**
+> - ② 配套加强补丁：**[qingtianes/dsh-pet-extended `v0.4.15-ext.3`](https://github.com/qingtianes/dsh-pet-extended/releases/tag/v0.4.15-ext.3)**（Windows 用户下 `dsh-pet-extended-patcher-0.4.15.exe`）
+> - ③ 本桥插件：**[qingtianes/dsh-pet-ext-bridge](https://github.com/qingtianes/dsh-pet-ext-bridge)**
 
 基于 **[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)** 开发的加强补丁项目 **[qingtianes/dsh-pet-extended](https://github.com/qingtianes/dsh-pet-extended)** 的配套 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) 桥接插件：把独立版桌面桌宠绑定到你在 DSH / QQBot 里养的指定会话（共享同一份记忆、同一个角色），向该会话注册 7 个桌宠工具（`pet_say` / `pet_action` / `pet_move` / `pet_where` / `pet_go` / `pet_screenshot` / `pet_hug`），支持同机与跨机 6 位配对码握手，并可复用 DSH 已启用的语音识别服务。
 
@@ -19,8 +19,8 @@
 > | 编号 | 项目仓库 | 推荐版本 / 下载 | 装在哪 | 作用 |
 > |---|---|---|---|---|
 > | **①** | **[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)** | **[v0.4.15 绿色包](https://github.com/PC2005-cloud/dsh-pet/releases/tag/v0.4.15)** | 你的电脑 | 提供桌宠桌面本体与全部原版动画素材 |
-> | **②** | **[qingtianes/dsh-pet-extended](https://github.com/qingtianes/dsh-pet-extended)** | **[v0.4.15-ext.2](https://github.com/qingtianes/dsh-pet-extended/releases/tag/v0.4.15-ext.2)** | 覆盖到 ① 的代码层 | 给独立版桌宠加上「连接 DSH 桥插件」、13 家 TTS、6 选 STT、常驻聊天框、托盘复位等能力 |
-> | **③** | **[qingtianes/dsh-pet-bridge](https://github.com/qingtianes/dsh-pet-bridge)**（本仓库） | 最新版 | 跑着会话的 DSH（本机或 NAS/服务器） | 接收桌宠发来的文字/图片/语音/三连戳，并把回复、气泡、动作与 7 个桌宠工具推回桌面 |
+> | **②** | **[qingtianes/dsh-pet-extended](https://github.com/qingtianes/dsh-pet-extended)** | **[v0.4.15-ext.3](https://github.com/qingtianes/dsh-pet-extended/releases/tag/v0.4.15-ext.3)** | 覆盖到 ① 的代码层 | 给独立版桌宠加上「连接 DSH 桥插件」、13 家 TTS、6 选 STT、常驻聊天框、托盘复位等能力 |
+> | **③** | **[qingtianes/dsh-pet-ext-bridge](https://github.com/qingtianes/dsh-pet-ext-bridge)**（本仓库） | 最新版 | 跑着会话的 DSH（本机或 NAS/服务器） | 接收桌宠发来的文字/图片/语音/三连戳，并把回复、气泡、动作与 7 个桌宠工具推回桌面 |
 >
 > 支持**同机安装**（DSH 与桌宠在同一台电脑）和**跨机安装**（例如 DSH 跑在 NAS / 服务器，桌宠跑在个人电脑），靠 6 位短期配对码握手并自动上报桌宠能力令牌，无需共享文件系统。
 
@@ -47,7 +47,7 @@
 1. 打开 DSH → **插件管理** → 点击 **「添加插件」**。
 2. 在输入框填写本仓库地址：
    ```text
-   https://github.com/qingtianes/dsh-pet-bridge
+   https://github.com/qingtianes/dsh-pet-ext-bridge
    ```
 3. 点击 **「安装」**，等待安装完成后**重启 DSH** 使插件生效。
 
@@ -57,24 +57,24 @@
 
 ```bash
 # 直接从 GitHub 安装
-dsh plugin --profile web add https://github.com/qingtianes/dsh-pet-bridge
+dsh plugin --profile web add https://github.com/qingtianes/dsh-pet-ext-bridge
 ```
 
 如果目标机器访问 GitHub 较慢，可先克隆到本地再安装：
 
 ```bash
-git clone https://github.com/qingtianes/dsh-pet-bridge.git ./dsh-pet-bridge
-dsh plugin --profile web add ./dsh-pet-bridge
+git clone https://github.com/qingtianes/dsh-pet-ext-bridge.git ./dsh-pet-ext-bridge
+dsh plugin --profile web add ./dsh-pet-ext-bridge
 ```
 
 安装完成后重启 DSH，并验证插件已挂起：
 
 ```bash
 curl http://127.0.0.1:<DSH端口>/pet-bridge/health
-# 期望返回：{"ok":true,"name":"dsh-pet-bridge",...}
+# 期望返回：{"ok":true,"name":"dsh-pet-ext-bridge",...}
 ```
 
-> **排障提醒**：如果手动拷贝进了 `node_modules` 却返回 404，请检查 `<DSH_HOME>/profiles/<profile>/package.json` 的 `dsh.profile.bundles` 数组是否包含 `"dsh-pet-bridge"`，改完重启 DSH。
+> **排障提醒**：如果手动拷贝进了 `node_modules` 却返回 404，请检查 `<DSH_HOME>/profiles/<profile>/package.json` 的 `dsh.profile.bundles` 数组是否包含 `"dsh-pet-ext-bridge"`，改完重启 DSH。
 
 ---
 
@@ -82,11 +82,11 @@ curl http://127.0.0.1:<DSH端口>/pet-bridge/health
 
 ### 1. 绑定要接入的会话
 
-在 DSH 网页端的 **设置 / 插件管理 → `dsh-pet-bridge`** 中勾选你要绑定的会话（如 QQBot 会话）并保存；也可在 `cordis.patch.yml` 中配置：
+在 DSH 网页端的 **设置 / 插件管理 → `dsh-pet-ext-bridge`** 中勾选你要绑定的会话（如 QQBot 会话）并保存；也可在 `cordis.patch.yml` 中配置：
 
 ```yaml
-- id: dsh-pet-bridge
-  name: dsh-pet-bridge
+- id: dsh-pet-ext-bridge
+  name: dsh-pet-ext-bridge
   config:
     enabled: true
     # 桌宠地址（同机填 127.0.0.1，跨机填电脑局域网 IP；加强版默认首选端口 18755）

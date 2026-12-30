@@ -32,9 +32,9 @@ const source = readFileSync(CLIENT_PATH, 'utf8')
 const badLines = source.split('\n').filter((line) => /^\s*(import|export)\s/.test(line))
 check('顶层没有 import/export 语句', badLines.length === 0, badLines)
 check('以 window.__ModuleLoader__.load 开头', /window\.__ModuleLoader__\.load\(\{/.test(source))
-check('id 是 dsh-pet-bridge', /id:\s*'dsh-pet-bridge'/.test(source))
+check('id 是 dsh-pet-ext-bridge', /id:\s*'dsh-pet-ext-bridge'/.test(source))
 check('只 require("react")', (source.match(/require\(/g) || []).length === 1 && /require\('react'\)/.test(source))
-check('样式标记 data-plugin-css="dsh-pet-bridge/config"', source.includes('data-plugin-css'))
+check('样式标记 data-plugin-css="dsh-pet-ext-bridge/config"', source.includes('data-plugin-css'))
 
 // ── 2) stub window/document + 执行文件拿到 factory ───────────────────────────
 section('2 factory: stub window.__ModuleLoader__')
@@ -260,7 +260,7 @@ const runScript = new Function('window', 'document', 'require', 'fetch', source)
 runScript(globalThis.window, fakeDocument, () => bootstrap.React, fakeFetch)
 
 check('文件执行后 __ModuleLoader__.load 被调用', captured.spec !== null)
-check('spec.id === "dsh-pet-bridge"', captured.spec && captured.spec.id === 'dsh-pet-bridge')
+check('spec.id === "dsh-pet-ext-bridge"', captured.spec && captured.spec.id === 'dsh-pet-ext-bridge')
 check('spec.factory 是函数', captured.spec && typeof captured.spec.factory === 'function')
 
 let mod
@@ -301,8 +301,8 @@ check('settings.section 存在（设置页入口）', sectReg !== undefined && s
 check('settings.section 有标签', sectReg !== undefined && typeof sectReg.label === 'function' && sectReg.label() === '桌宠桥', sectReg && typeof sectReg.label === 'function' ? sectReg.label() : '?')
 const bundleReg = regs.find((r) => r.name === 'plugins.bundle.config')
 const rowReg = regs.find((r) => r.name === 'plugins.row.config')
-check('plugins.bundle.config key = 包名', bundleReg !== undefined && bundleReg.key === 'dsh-pet-bridge', bundleReg && bundleReg.key)
-check('plugins.row.config key = 包名#rowId', rowReg !== undefined && rowReg.key === 'dsh-pet-bridge#dsh-pet-bridge', rowReg && rowReg.key)
+check('plugins.bundle.config key = 包名', bundleReg !== undefined && bundleReg.key === 'dsh-pet-ext-bridge', bundleReg && bundleReg.key)
+check('plugins.row.config key = 包名#rowId', rowReg !== undefined && rowReg.key === 'dsh-pet-ext-bridge#dsh-pet-ext-bridge', rowReg && rowReg.key)
 check('两个槽复用同一个组件', bundleReg && rowReg && bundleReg.component === rowReg.component)
 
 // ── 4) 迷你渲染：载入 → 勾选 → 保存 ─────────────────────────────────────────
@@ -337,10 +337,10 @@ const urls = fetchCalls.slice(beforeFetch).map((c) => c.url)
 check('载入时并发请求了 config + sessions', urls.indexOf('/pet-bridge/config') >= 0 && urls.some((u) => u.indexOf('/pet-bridge/sessions?limit=') === 0), urls)
 check('全部请求都是相对路径（无 http:// / 无端口）', fetchCalls.every((c) => c.url.indexOf('/pet-bridge/') === 0 && c.url.indexOf('://') < 0), fetchCalls.map((c) => c.url))
 
-const styleTags = headChildren.filter((el) => el.tag === 'style' && el.attrs['data-plugin-css'] === 'dsh-pet-bridge/config')
+const styleTags = headChildren.filter((el) => el.tag === 'style' && el.attrs['data-plugin-css'] === 'dsh-pet-ext-bridge/config')
 check('样式只注入一次（二次挂载也不重复）', styleTags.length === 1, styleTags.length)
 const verBadge = find(tree, (el) => el.props['data-pb-bridge-version'] !== undefined)
-check('标题旁显示桥插件版本号徽章', verBadge !== null && textOf(verBadge).includes('桥插件 v0.1.8'), verBadge && textOf(verBadge))
+check('标题旁显示桥插件版本号徽章', verBadge !== null && textOf(verBadge).includes('桥插件 v0.2.0'), verBadge && textOf(verBadge))
 
 const rows = findAll(tree, (el) => el.props['data-pb-row'] !== undefined)
 check('会话行渲染了 2 条', rows.length === 2, rows.length)
