@@ -2,13 +2,24 @@
 
 基于 **[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)** 开发的加强补丁项目 **[qingtianes/dsh-pet-extended](https://github.com/qingtianes/dsh-pet-extended)** 的配套 [DeepSeek Harness (DSH)](https://github.com/deepseek-ai/deepseek-harness) 桥接插件：把桌面桌宠绑定到你在 DSH / QQBot 里养的指定会话（共享同一份记忆、同一个角色），向该会话注册 7 个桌宠工具（`pet_say` / `pet_action` / `pet_move` / `pet_where` / `pet_go` / `pet_screenshot` / `pet_hug`），支持同机与跨机 6 位配对码握手，并可复用 DSH 已启用的语音识别服务。
 
+> [!IMPORTANT]
+> **兼容性说明（安装前必看，避免装错）**
+>
+> | 形态 | 是否支持 | 说明 |
+> |---|---|---|
+> | **官方独立桌面版 `dsh-pet`（v0.4.15 绿色包）+ `dsh-pet-extended` 补丁** | ✅ 支持 | 唯一受支持的桌宠端 |
+> | **DSH 网页版 `dsh-pet` 插件（浏览器里显示的桌宠）** | ❌ 不支持 | 本桥与加强补丁均不适配网页版桌宠插件，网页版用户无需安装 |
+> | **本桥插件自身装在 DSH `desktop` 或 `web` profile（含 NAS）** | ✅ 支持 | 只要连接的桌宠端是上面打好补丁的独立桌面版即可 |
+>
+> **HTTP 路由准入说明**：管理接口（`/sessions`、`/config`、`/status` 及未知路径）返回 `auth: 'required'` 由 DSH 登录态保护；桌宠协议接口（`/health`、`/pair`、`/register`、`/chat`、`/poke`、`/hear`、`/ready`）因独立桌面端（尤其跨机）无 DSH 登录 Cookie 返回 `auth: 'anonymous'`，由本插件逐项校验 6 位短期配对码与 43 位配对密钥。
+
 > **先搞懂三边配套关系（10 秒看懂）**
 > 本插件本身**不包含**桌宠桌面程序，也不直接对接未打补丁的原版桌宠；它属于下面三件套里的 **③ DSH 侧桥插件**：
 >
 > | 编号 | 项目仓库 | 装在哪 | 作用 |
 > |---|---|---|---|
-> | **①** | **[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)**（官方原版 v0.4.14 绿色包） | 你的电脑 | 提供桌宠桌面本体与全部原版动画素材 |
-> | **②** | **[qingtianes/dsh-pet-extended](https://github.com/qingtianes/dsh-pet-extended)**（加强补丁 / Windows 补丁器 EXE） | 覆盖到 ① 的代码层 | 给原版桌宠加上「连接 DSH 桥插件」、13 家 TTS、6 选 STT、常驻聊天框、托盘复位等能力 |
+> | **①** | **[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)**（官方独立桌面版 v0.4.15 绿色包） | 你的电脑 | 提供桌宠桌面本体与全部原版动画素材 |
+> | **②** | **[qingtianes/dsh-pet-extended](https://github.com/qingtianes/dsh-pet-extended)**（加强补丁 / Windows 补丁器 EXE） | 覆盖到 ① 的代码层 | 给独立桌面版桌宠加上「连接 DSH 桥插件」、13 家 TTS、6 选 STT、常驻聊天框、托盘复位等能力 |
 > | **③** | **[qingtianes/dsh-pet-bridge](https://github.com/qingtianes/dsh-pet-bridge)**（本仓库） | 跑着会话的 DSH（本机或 NAS/服务器） | 接收桌宠发来的文字/图片/语音/三连戳，并把回复、气泡、动作与 7 个桌宠工具推回桌面 |
 >
 > 支持**同机安装**（DSH 与桌宠在同一台电脑）和**跨机安装**（例如 DSH 跑在 NAS / 服务器，桌宠跑在个人电脑），靠 6 位短期配对码握手并自动上报桌宠能力令牌，无需共享文件系统。
@@ -29,7 +40,7 @@
 
 ## 安装方式（DSH 侧）
 
-> 💡 还没装电脑端的加强版桌宠？请先按 **[dsh-pet-extended 安装指南](https://github.com/qingtianes/dsh-pet-extended/blob/master/docs/INSTALL-%E6%96%B0%E7%94%A8%E6%88%B7.md)** 解压官方 `dsh-pet v0.4.14` 绿色包并用单文件补丁器 EXE 打上补丁。
+> 💡 还没装电脑端的加强版桌宠？请先按 **[dsh-pet-extended 安装指南](https://github.com/qingtianes/dsh-pet-extended/blob/master/docs/INSTALL-%E6%96%B0%E7%94%A8%E6%88%B7.md)** 解压官方 `dsh-pet v0.4.15` 绿色包并用单文件补丁器 EXE 打上补丁。
 
 ### 方式一：DSH 图形界面一键安装（推荐）
 
@@ -92,7 +103,7 @@ curl http://127.0.0.1:<DSH端口>/pet-bridge/health
 
 ### 2. 与桌宠配对
 
-1. 启动已打补丁的桌宠（**[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)** v0.4.14 + **[qingtianes/dsh-pet-extended](https://github.com/qingtianes/dsh-pet-extended)**）：
+1. 启动已打补丁的桌宠（**[PC2005-cloud/dsh-pet](https://github.com/PC2005-cloud/dsh-pet)** v0.4.15 + **[qingtianes/dsh-pet-extended](https://github.com/qingtianes/dsh-pet-extended)**）：
    - **同机场景**：直接双击 `dsh-pet.exe`（或 `node lib/standalone.js --port 18755`）。
    - **跨机场景（如 DSH 跑在 NAS / 另一台机器）**：使用补丁器勾选生成的 **`启动桌宠-允许局域网桥接.cmd`**（或设置 `DSH_PET_HOST=0.0.0.0`），让桥能经局域网回推桌宠工具（桌宠对非本机请求除 `/health` 外强制校验 `x-dsh-pet-token`）。
 2. 右键桌面桌宠 → **打开 AI 设置** → **配置** → **连接 DSH 桥插件**：

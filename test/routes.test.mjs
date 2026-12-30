@@ -361,7 +361,7 @@ try {
 
     const stVer = await (await fetch(base2 + '/status')).json()
     ok(
-      stVer.version === '0.1.6' && stVer.pet?.online === true && stVer.pet?.version === '0.4.14' && stVer.pet?.extendedVersion === '0.4.14-ext.6',
+      stVer.version === '0.1.7' && stVer.pet?.online === true && stVer.pet?.version === '0.4.14' && stVer.pet?.extendedVersion === '0.4.14-ext.6',
       '/status 同步返回桥版本号与所连桌宠的本体/加强版版本号',
       JSON.stringify(stVer),
     )

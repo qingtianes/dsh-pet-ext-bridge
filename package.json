@@ -1,7 +1,7 @@
 {
   "name": "dsh-pet-bridge",
-  "version": "0.1.6",
-  "description": "基于 PC2005-cloud/dsh-pet 开发的加强补丁项目 qingtianes/dsh-pet-extended 的配套 DSH 桥接插件：绑定 DSH/QQBot 会话共享记忆，注册 7 个桌宠工具并复用语音识别。 / DSH bridge plugin for qingtianes/dsh-pet-extended (built on PC2005-cloud/dsh-pet).",
+  "version": "0.1.7",
+  "description": "基于 PC2005-cloud/dsh-pet 开发的加强补丁项目 qingtianes/dsh-pet-extended 的配套 DSH 桥接插件（仅适配独立桌面版桌宠，不支持 DSH 网页版 dsh-pet 插件）：绑定 DSH/QQBot 会话共享记忆，注册 7 个桌宠工具并复用语音识别。 / DSH bridge plugin for qingtianes/dsh-pet-extended (standalone desktop pet only; not for the web-mode dsh-pet plugin).",
   "keywords": [
     "dsh",
     "dsh-plugin",
