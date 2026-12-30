@@ -340,7 +340,7 @@ check('全部请求都是相对路径（无 http:// / 无端口）', fetchCalls.
 const styleTags = headChildren.filter((el) => el.tag === 'style' && el.attrs['data-plugin-css'] === 'dsh-pet-bridge/config')
 check('样式只注入一次（二次挂载也不重复）', styleTags.length === 1, styleTags.length)
 const verBadge = find(tree, (el) => el.props['data-pb-bridge-version'] !== undefined)
-check('标题旁显示桥插件版本号徽章', verBadge !== null && textOf(verBadge).includes('桥插件 v0.1.7'), verBadge && textOf(verBadge))
+check('标题旁显示桥插件版本号徽章', verBadge !== null && textOf(verBadge).includes('桥插件 v0.1.8'), verBadge && textOf(verBadge))
 
 const rows = findAll(tree, (el) => el.props['data-pb-row'] !== undefined)
 check('会话行渲染了 2 条', rows.length === 2, rows.length)
