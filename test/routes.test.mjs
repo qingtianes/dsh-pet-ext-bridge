@@ -17,6 +17,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { bridgeAuthPolicy, isPrivateCaller, registerPetBridgeRoutes, ROUTE_PREFIX } from '../lib/routes.js'
+import { deliverReply, expectReply } from '../lib/pending-reply.js'
 
 let pass = 0
 let fail = 0
@@ -141,15 +142,23 @@ try {
   const activeCode = refreshed.json.shortCode
   ok(/^\d{6}$/.test(String(activeCode)), `刷新后仍为 6 位数字（实际 ${activeCode}）`)
 
-  console.log('\n=== 4. 短码交换长期密钥（一次性） ===')
-  const wrongEx = await post('/pair', { code: '000000' })
-  ok(wrongEx.status === 200 && wrongEx.json?.ok === false && wrongEx.json?.reason === 'code-mismatch', '错短码被拒')
-  const goodEx = await post('/pair', { code: activeCode })
-  ok(goodEx.status === 200 && goodEx.json?.ok === true, '对短码换回长期密钥')
+  console.log('\n=== 4. 短码防爆破熔断与交换长期密钥（一次性） ===')
+  for (let i = 1; i <= 4; i += 1) {
+    const miss = await post('/pair', { code: '000000' })
+    ok(miss.status === 200 && miss.json?.ok === false && miss.json?.reason === 'code-mismatch', `第 ${i} 次错短码 → code-mismatch`)
+  }
+  const fuse = await post('/pair', { code: '000000' })
+  ok(fuse.status === 200 && fuse.json?.ok === false && fuse.json?.reason === 'too-many-attempts', '连续第 5 次错短码触发防爆破熔断 → too-many-attempts')
+  const afterFuse = await post('/pair', { code: activeCode })
+  ok(afterFuse.status === 200 && afterFuse.json?.ok === false && afterFuse.json?.reason === 'no-code', '熔断后即使填原正确短码也已作废 → no-code')
+  const reRefreshed = await get('/pair?json=1&refresh=1')
+  const freshCode = reRefreshed.json.shortCode
+  const goodEx = await post('/pair', { code: freshCode })
+  ok(goodEx.status === 200 && goodEx.json?.ok === true, '刷新新短码后正常换回长期密钥')
   const secret = goodEx.json?.secret
   ok(typeof secret === 'string' && secret.length >= 32, `长期密钥长度 ${secret?.length}`)
   ok(JSON.parse(readFileSync(secretPath, 'utf8')).secret === secret, 'secret.json 落盘一致')
-  const reuseEx = await post('/pair', { code: activeCode })
+  const reuseEx = await post('/pair', { code: freshCode })
   ok(reuseEx.status === 200 && reuseEx.json?.ok === false && reuseEx.json?.reason === 'no-code', '短码一次性用完即作废')
 
   console.log('\n=== 5. /register 鉴权与落盘 pet-token.json ===')
@@ -184,10 +193,11 @@ try {
   const readyOk = await post('/ready', {}, { authorization: 'Bearer ' + secret })
   ok(readyOk.status === 200 && readyOk.json?.ok === true, 'ready 对密钥 → 200')
 
-  console.log('\n=== 8. /health 不需要密钥 ===')
+  console.log('\n=== 8. /health 不需要密钥且不泄露服务器路径 ===')
   const health = await get('/health')
   ok(health.status === 200, `health 200（实际 ${health.status}）`)
   ok(health.json?.name === 'dsh-pet-bridge', 'health name 正确')
+  ok(health.json?.bindingPath === undefined, '/health 不再匿名泄露服务器磁盘路径 bindingPath')
 
   console.log('\n=== 9. DSH 0.3.0+ auth 策略选择器 ===')
   ok(registeredSpec && registeredSpec.auth === bridgeAuthPolicy, 'webServer.register 已传入 auth: bridgeAuthPolicy')
@@ -280,9 +290,35 @@ try {
   ok(!xssHtml.text.includes('<script>'), '畸形 Host 未在配对页 HTML 中反射 <script>')
   ok(xssHtml.text.includes('http://127.0.0.1:80/pet-bridge'), '畸形 Host 端口安全回退至 80')
 
-  console.log('\n=== 10. 关掉配对则不校验 ===')
+  console.log('\n=== 10. 关掉配对则不校验 + /chat 同步秒回不丢回复 + 超时释放句柄 ===')
   await new Promise((r) => server.close(r))
-  const { server: s2, base: base2 } = await startBridge({ ...deps, pairingRequired: false })
+  let releasedCount = 0
+  let probeHits = 0
+  const fakePet = createServer((req, res) => {
+    probeHits += 1
+    res.writeHead(400, { 'content-type': 'application/json' })
+    res.end('{"ok":false}')
+  })
+  await new Promise((r) => fakePet.listen(0, '127.0.0.1', r))
+  const fakePetPort = fakePet.address().port
+  const { server: s2, base: base2 } = await startBridge({
+    ...deps,
+    pairingRequired: false,
+    petUrl: `http://127.0.0.1:${fakePetPort}/dsh-pet-7340`,
+    releaseAgent: () => { releasedCount += 1 },
+    injectUserText: async (text, _img, beforeFollowup) => {
+      const sid = 'session-fast1234-0000'
+      if (typeof beforeFollowup === 'function') beforeFollowup(sid)
+      if (text === 'instant') {
+        // 模拟 agent.followup 在同一次微任务/同步栈内秒回
+        deliverReply(sid, '秒回不丢！')
+      } else if (text === 'force-timeout') {
+        // 模拟等待被超时/并发顶掉（令原 waiter 立即以 null 结束）
+        setTimeout(() => { void expectReply(sid, 5) }, 15)
+      }
+      return { ok: true, sessionId: sid }
+    },
+  })
   try {
     const noGuard = await fetch(base2 + '/chat', {
       method: 'POST',
@@ -290,8 +326,30 @@ try {
       body: JSON.stringify({ text: 'hi' }),
     })
     ok(noGuard.status === 200, `pairingRequired=false 时 200（实际 ${noGuard.status}）`)
+
+    const fastRes = await (await fetch(base2 + '/chat?wait=1', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'instant', wait: true }),
+    })).json()
+    ok(fastRes.ok === true && fastRes.text === '秒回不丢！', 'beforeFollowup 同步挂起：followup 同步秒回也不漏接')
+    ok(releasedCount >= 1, '正常 wait=1 结束已调用 releaseAgent')
+
+    const beforeTimeoutReleases = releasedCount
+    const timeoutRes = await (await fetch(base2 + '/chat?wait=1', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ text: 'force-timeout', wait: true }),
+    })).json()
+    ok(timeoutRes.ok === false && timeoutRes.reason === 'reply-timeout', '超时/被顶掉返回 reply-timeout')
+    ok(releasedCount === beforeTimeoutReleases + 1, 'reply-timeout 分支同样调用 releaseAgent 释放句柄')
+
+    const hA = await (await fetch(base2 + '/health')).json()
+    const hB = await (await fetch(base2 + '/health')).json()
+    ok(hA.petToken === 'ok' && hB.petToken === 'ok' && probeHits === 1, `/health 3 秒内复用探测缓存（实际探测次数 ${probeHits}）`)
   } finally {
     await new Promise((r) => s2.close(r))
+    await new Promise((r) => fakePet.close(r))
   }
 } finally {
   if (server.listening) await new Promise((r) => server.close(r))

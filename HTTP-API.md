@@ -64,7 +64,7 @@
 {
   "ok": true,
   "exists": false,
-  "path": "E:\\DHS\\dsh-pet-emotion\\binding.json",
+  "path": "<DSH_HOME>/pet-bridge/binding.json",
   "reason": "missing",
   "config": { "scope": "workspace", "workspaceMatch": "dsh-qqbot", "sessionIds": [], "updatedAt": "" }
 }
@@ -94,14 +94,14 @@
 
 ### GET /pet-bridge/health
 
-`{ ok:true, name:"dsh-pet-bridge", routes:[...], bindingPath }`，用来确认路由是否真的挂上了。
+`{ ok:true, name:"dsh-pet-bridge", routes:[...], petToken }`，用来确认路由是否真的挂上了以及桥→桌宠写接口令牌状态（不回显服务器磁盘路径）。
 
 ## 3. 安全默认值
 
 - 无 `Origin` 头直接放行（同源 fetch / curl / 桌面 IPC 桥）。
 - 有 `Origin` 时必须与 `Host` 同源，或两端都是本机地址；否则 403。
 - 反代（Origin 与 Host 天然不同）场景可设环境变量 `PET_BRIDGE_ALLOW_CROSS_ORIGIN=1` 关闭该校验。
-- 请求体上限 64KB（超了 413 `reason="body-too-large"`）。
+- 请求体上限 12MB（支持对话框发图 base64；超了 413 `reason="body-too-large"`）。
 
 ## 4. 环境变量（都用于测试/迁移，正常不需要设）
 
@@ -120,20 +120,20 @@
 2. 否则（缺失 / 坏 JSON / 读失败）→ 回退 Config schema 的同名三项（日志里 `binding=config(missing)` 等）。
 
 `enabled` / `injectRule` / `extraRule` / `logPath` 仍只来自 Config（插件设置页那 7 个字段没变）。
-调试日志在 `E:\DHS\dsh-pet-emotion\bridge.log`，每轮注入一行，带 `binding=<来源>`。
+调试日志默认在 `$DSH_HOME/pet-bridge/bridge.log`（回退 `~/.dsh-pet-bridge/bridge.log`），每轮注入一行，带 `binding=<来源>`。
 
 ## 6. 自检
 
 ```powershell
 cd E:\DHS\dsh-pet-bridge
-E:\nodejs\node.exe --check lib\index.js           # 其余 host 半 js 同
-E:\nodejs\node.exe --check lib\client.js          # 浏览器半（classic script）
-E:\nodejs\node.exe -e "import('./lib/index.js').then(m=>console.log(Object.keys(m)))"
-E:\nodejs\node.exe test\smoke.mjs                 # 不依赖 DSH：会话发现 + 绑定读写 + 路由（进程内 HTTP）
-E:\nodejs\node.exe test\client-smoke.mjs          # 不依赖 DSH/浏览器：stub __ModuleLoader__ + 迷你 hooks 真跑组件
+node --check lib\index.js           # 其余 host 半 js 同
+node --check lib\client.js          # 浏览器半（classic script）
+node -e "import('./lib/index.js').then(m=>console.log(Object.keys(m)))"
+node test\smoke.mjs                 # 不依赖 DSH：会话发现 + 绑定读写 + 路由（进程内 HTTP）
+node test\client-smoke.mjs          # 不依赖 DSH/浏览器：stub __ModuleLoader__ + 迷你 hooks 真跑组件
 ```
 
-smoke 只在临时目录里写 binding，**不会**动 `E:\DHS\dsh-pet-emotion\binding.json`。
+smoke 只在临时目录里写 binding，**不会**动现网 `$DSH_HOME/pet-bridge/binding.json`。
 
 ## 7. 浏览器半（`lib/client.js`）
 
