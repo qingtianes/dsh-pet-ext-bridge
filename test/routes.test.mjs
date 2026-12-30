@@ -197,6 +197,7 @@ try {
   const health = await get('/health')
   ok(health.status === 200, `health 200（实际 ${health.status}）`)
   ok(health.json?.name === 'dsh-pet-bridge', 'health name 正确')
+  ok(typeof health.json?.version === 'string' && health.json.version.length > 0, `health 返回桥插件版本号（${health.json?.version}）`)
   ok(health.json?.bindingPath === undefined, '/health 不再匿名泄露服务器磁盘路径 bindingPath')
 
   console.log('\n=== 9. DSH 0.3.0+ auth 策略选择器 ===')
@@ -295,6 +296,16 @@ try {
   let releasedCount = 0
   let probeHits = 0
   const fakePet = createServer((req, res) => {
+    if (req.url && req.url.startsWith('/health')) {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ name: 'dsh-pet-standalone', version: '0.4.14', extendedVersion: '0.4.14-ext.6' }))
+      return
+    }
+    if (req.url && req.url.includes('/pose')) {
+      res.writeHead(200, { 'content-type': 'application/json' })
+      res.end(JSON.stringify({ x: 0.2, y: 0.6 }))
+      return
+    }
     probeHits += 1
     res.writeHead(400, { 'content-type': 'application/json' })
     res.end('{"ok":false}')
@@ -347,6 +358,13 @@ try {
     const hA = await (await fetch(base2 + '/health')).json()
     const hB = await (await fetch(base2 + '/health')).json()
     ok(hA.petToken === 'ok' && hB.petToken === 'ok' && probeHits === 1, `/health 3 秒内复用探测缓存（实际探测次数 ${probeHits}）`)
+
+    const stVer = await (await fetch(base2 + '/status')).json()
+    ok(
+      stVer.version === '0.1.6' && stVer.pet?.online === true && stVer.pet?.version === '0.4.14' && stVer.pet?.extendedVersion === '0.4.14-ext.6',
+      '/status 同步返回桥版本号与所连桌宠的本体/加强版版本号',
+      JSON.stringify(stVer),
+    )
   } finally {
     await new Promise((r) => s2.close(r))
     await new Promise((r) => fakePet.close(r))
